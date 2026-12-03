@@ -1,0 +1,288 @@
+
+:root {
+--bg: #0a1020;
+--panel: #151f38;
+--panel2: #202d4d;
+--line: #394b70;
+--text: #f4f7ff;
+--muted: #b8c5e2;
+--mint: #72e6c1;
+--blue: #91aaff;
+--gold: #ffd477;
+}
+
+* {
+box-sizing: border-box;
+}
+
+body {
+margin: 0;
+background: radial-gradient(circle at 15% 0, #1a3158, transparent 35%), var(--bg);
+color: var(--text);
+font-family: system-ui, Arial, sans-serif;
+line-height: 1.5;
+}
+
+header {
+text-align: center;
+padding: 35px 18px 24px;
+}
+
+header .tag {
+color: var(--mint);
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: .13em;
+font-size: .78rem;
+}
+
+h1 {
+font-size: clamp(2rem, 6vw, 3.5rem);
+line-height: 1.05;
+margin: 12px 0;
+}
+
+header p {
+color: var(--muted);
+max-width: 670px;
+margin: auto;
+}
+
+main {
+max-width: 1000px;
+margin: auto;
+padding: 0 18px 40px;
+}
+
+.layout {
+display: grid;
+grid-template-columns: minmax(0, 1.15fr) minmax(270px, .85fr);
+gap: 18px;
+align-items: start;
+}
+
+.panel {
+background: linear-gradient(145deg, var(--panel), #111a30);
+border: 1px solid var(--line);
+border-radius: 20px;
+padding: 20px;
+box-shadow: 0 14px 35px #0003;
+}
+
+h2 {
+font-size: 1.25rem;
+margin: 0 0 12px;
+}
+
+.status {
+font-size: 1.05rem;
+font-weight: 750;
+color: var(--mint);
+min-height: 32px;
+}
+
+.sub {
+color: var(--muted);
+font-size: .92rem;
+margin: 4px 0 14px;
+}
+
+.modebar {
+display: flex;
+gap: 8px;
+flex-wrap: wrap;
+margin: 10px 0 14px;
+}
+
+.modebar button {
+border: 1px solid var(--line);
+background: #1d2b49;
+color: var(--text);
+padding: 9px 12px;
+border-radius: 9px;
+font-weight: 700;
+cursor: pointer;
+}
+
+.modebar button.active {
+background: var(--mint);
+color: #10201d;
+border-color: var(--mint);
+}
+
+.score {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+margin: 14px 0;
+}
+
+.score div {
+background: #0e172b;
+border: 1px solid var(--line);
+border-radius: 12px;
+padding: 10px 12px;
+}
+
+.score strong {
+font-size: 1.4rem;
+display: block;
+}
+
+.score span {
+color: var(--muted);
+font-size: .85rem;
+}
+
+.board {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 9px;
+max-width: 470px;
+margin: 15px auto;
+}
+
+.cell {
+aspect-ratio: 1;
+border: 1px solid #526990;
+border-radius: 15px;
+background: var(--panel2);
+color: var(--text);
+font-size: clamp(2.3rem, 8vw, 4.2rem);
+font-weight: 850;
+cursor: pointer;
+position: relative;
+transition: .15s;
+}
+
+.cell:hover:enabled {
+transform: translateY(-2px);
+background: #2b3e66;
+}
+
+.cell:disabled {
+cursor: default;
+opacity: 1;
+}
+
+.cell.x {
+color: var(--mint);
+}
+
+.cell.o {
+color: var(--blue);
+}
+
+.cell.blocked {
+background: #332b40;
+border: 1px dashed var(--gold);
+color: var(--gold);
+font-size: 1.7rem;
+}
+
+.controls {
+display: flex;
+gap: 9px;
+flex-wrap: wrap;
+justify-content: center;
+margin-top: 13px;
+}
+
+button.action {
+border: 0;
+border-radius: 10px;
+padding: 10px 14px;
+font-weight: 750;
+cursor: pointer;
+background: var(--mint);
+color: #0b201b;
+}
+
+button.action.alt {
+background: #34476e;
+color: var(--text);
+}
+
+button.action:disabled {
+opacity: .4;
+cursor: not-allowed;
+}
+
+.power-list {
+display: grid;
+gap: 10px;
+}
+
+.power {
+border: 1px solid var(--line);
+border-radius: 13px;
+padding: 12px;
+background: #101a30;
+}
+
+.power h3 {
+font-size: 1rem;
+margin: 0 0 3px;
+}
+
+.power p {
+font-size: .84rem;
+color: var(--muted);
+margin: 0 0 9px;
+}
+
+.power button {
+width: 100%;
+background: #2b3c60;
+color: var(--text);
+border: 1px solid #50658f;
+border-radius: 9px;
+padding: 9px;
+font-weight: 700;
+cursor: pointer;
+}
+
+.power button:disabled {
+opacity: .4;
+cursor: not-allowed;
+}
+
+.rules {
+margin-top: 18px;
+}
+
+.rules ul {
+padding-left: 20px;
+color: var(--muted);
+margin-bottom: 0;
+}
+
+.rules li {
+margin: 7px 0;
+}
+
+.tip {
+color: var(--muted);
+font-size: .86rem;
+background: #1b2b49;
+padding: 12px;
+border-radius: 11px;
+margin-top: 12px;
+}
+
+footer {
+text-align: center;
+color: var(--muted);
+font-size: .82rem;
+padding: 20px;
+}
+
+@media(max-width:760px) {
+.layout {
+grid-template-columns: 1fr;
+}
+
+.panel {
+padding: 16px;
+}
+}
