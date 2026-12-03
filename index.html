@@ -41,7 +41,6 @@
 <strong style="color:var(--mint)">X</strong>
 <span id="xpower">3 poderes disponíveis</span>
 </div>
-
 <div>
 <span id="opponentLabel">Computador</span>
 <strong style="color:var(--blue)">O</strong>
@@ -77,7 +76,7 @@
 
 <div class="power">
 <h3>🌀 Teleporte</h3>
-<p>Mova um dos seus símbolos para uma casa vazia. Escolha o símbolo e depois o destino.</p>
+<p>Mova um dos seus símbolos para uma casa vazia.</p>
 <button data-power="teleport">Ativar teleporte</button>
 </div>
 
@@ -87,6 +86,7 @@
 Você joga com X e o bot com O. Escolha Fácil, Médio ou Difícil.
 </div>
 </aside>
+
 </div>
 
 <section class="panel rules">
@@ -95,22 +95,21 @@ Você joga com X e o bot com O. Escolha Fácil, Médio ou Difícil.
 <li>Você joga com X; o bot joga com O.</li>
 <li>Vence quem formar três símbolos iguais na horizontal, vertical ou diagonal.</li>
 <li>Jogada dupla concede uma jogada extra.</li>
-<li>Bloqueio impede o uso de uma casa por um turno.</li>
+<li>Bloqueio impede o uso de uma casa por um turno do adversário.</li>
 <li>Teleporte move um símbolo seu.</li>
-<li>Cada poder pode ser usado uma vez por lado em cada partida.</li>
+<li>Cada poder pode ser usado uma vez por partida.</li>
 </ul>
 </section>
-
 </main>
 
 <footer>Jogo da Velha: Batalha de Poderes • Divirta-se!</footer>
 
 <script>
-const boardEl=document.getElementById('board'),
-statusEl=document.getElementById('status'),
-hintEl=document.getElementById('hint'),
-tipEl=document.getElementById('powerTip'),
-cancelBtn=document.getElementById('cancel');
+const boardEl=document.getElementById('board');
+const statusEl=document.getElementById('status');
+const hintEl=document.getElementById('hint');
+const tipEl=document.getElementById('powerTip');
+const cancelBtn=document.getElementById('cancel');
 
 const wins=[
 [0,1,2],[3,4,5],[6,7,8],
@@ -124,9 +123,9 @@ block:'Bloqueio',
 teleport:'Teleporte'
 };
 
-let cells,blocked,current,finished,used,mode,
-extraMove,vsBot,botThinking,blockExpiresFor,
-difficulty="medium";
+let cells,blocked,current,finished,used,mode;
+let extraMove,vsBot,botThinking,blockExpiresFor;
+let difficulty="medium";
 
 function reset(){
 cells=Array(9).fill('');
@@ -139,9 +138,7 @@ extraMove=false;
 botThinking=false;
 blockExpiresFor=null;
 
-statusEl.textContent=vsBot?
-'Sua vez! Você joga com X.':'Vez do jogador X';
-
+statusEl.textContent=vsBot?'Sua vez! Você joga com X.':'Vez do jogador X';
 hintEl.textContent='Escolha uma casa vazia ou ative um poder especial.';
 cancelBtn.hidden=true;
 render();
@@ -158,7 +155,7 @@ statusEl.textContent=vsBot?
 (current==='X'?'Você venceu! 🏆':'O bot venceu! 🤖'):
 `Jogador ${current} venceu! 🏆`;
 
-hintEl.textContent='Partida encerrada. Clique em Nova partida.';
+hintEl.textContent='Partida encerrada. Clique em Nova partida para jogar novamente.';
 render();
 return true;
 }
@@ -170,7 +167,6 @@ hintEl.textContent='Ninguém conseguiu completar uma linha.';
 render();
 return true;
 }
-
 return false;
 }
 
@@ -178,11 +174,16 @@ function switchTurn(){
 
 if(extraMove){
 extraMove=false;
+
 statusEl.textContent=current==='X'?
 'Você ganhou uma jogada extra!':
 'O bot ganhou uma jogada extra!';
 
 hintEl.textContent='Escolha mais uma casa.';
+
+if(vsBot&&current==='O'){
+setTimeout(botTurn,450);
+}
 return;
 }
 
@@ -198,8 +199,7 @@ statusEl.textContent='O bot está pensando...';
 hintEl.textContent='O computador está escolhendo sua jogada.';
 render();
 setTimeout(botTurn,500);
-}
-else{
+}else{
 statusEl.textContent=vsBot?
 'Sua vez! Você joga com X.':
 `Vez do jogador ${current}`;
@@ -229,8 +229,7 @@ blockExpiresFor=current==='X'?'O':'X';
 
 consume('block');
 
-tipEl.textContent='Casa bloqueada! Ela será liberada depois da próxima jogada do adversário.';
-
+tipEl.textContent='Casa bloqueada!';
 switchTurn();
 render();
 return;
@@ -240,14 +239,12 @@ if(mode==='teleport-from'){
 if(cells[i]!==current)return;
 
 mode={kind:'teleport-to',from:i};
-
 hintEl.textContent='Agora escolha uma casa vazia para mover seu símbolo.';
 render();
 return;
 }
 
 if(mode&&mode.kind==='teleport-to'){
-
 if(cells[i]||blocked[i])return;
 
 cells[i]=current;
@@ -265,7 +262,6 @@ return;
 if(cells[i]||blocked[i])return;
 
 if(mode==='double'){
-
 consume('double');
 cells[i]=current;
 
@@ -313,7 +309,6 @@ boardEl.innerHTML='';
 cells.forEach((v,i)=>{
 
 const b=document.createElement('button');
-
 b.type='button';
 
 b.className='cell'+
@@ -321,10 +316,10 @@ b.className='cell'+
 
 b.textContent=blocked[i]?'🔒':v;
 
-b.setAttribute('aria-label',
-`Casa ${i+1}: ${blocked[i]?'bloqueada':v||'vazia'}`);
+b.setAttribute('aria-label',`Casa ${i+1}`);
 
-b.disabled=finished||
+b.disabled=
+finished||
 botThinking||
 (vsBot&&current==='O')||
 (blocked[i]&&!v)||
@@ -338,10 +333,10 @@ boardEl.appendChild(b);
 });
 
 document.querySelectorAll('[data-power]').forEach(b=>{
-
 const p=b.dataset.power;
 
-b.disabled=finished||
+b.disabled=
+finished||
 botThinking||
 (vsBot&&current==='O')||
 used[current].includes(p);
@@ -349,7 +344,6 @@ used[current].includes(p);
 b.textContent=used[current].includes(p)?
 powerNames[p]+' — usado':
 'Ativar '+powerNames[p].toLowerCase();
-
 });
 
 document.getElementById('xpower').textContent=
@@ -360,14 +354,12 @@ document.getElementById('opower').textContent=
 }
 
 function available(){
-return cells.map((v,i)=>v===''&&!blocked[i]?i:-1)
-.filter(i=>i>=0);
+return cells.map((v,i)=>v===''&&!blocked[i]?i:-1).filter(i=>i>=0);
 }
 
 function findWinningMove(player){
 
 for(const i of available()){
-
 cells[i]=player;
 const w=won(player);
 cells[i]='';
@@ -378,47 +370,95 @@ if(w)return i;
 return null;
 }
 
-function minimax(board,player,depth){
+// INTELIGÊNCIA ARTIFICIAL: MINIMAX
+
+function minimax(board,player,depth,alpha=-Infinity,beta=Infinity){
+
+if(wins.some(line=>line.every(i=>board[i]==='O'))){
+return {score:10-depth};
+}
+
+if(wins.some(line=>line.every(i=>board[i]==='X'))){
+return {score:depth-10};
+}
 
 const free=board.map((v,i)=>
-v===''&&!blocked[i]?i:-1).filter(i=>i>=0);
+v===''&&!blocked[i]?i:-1
+).filter(i=>i>=0);
 
-if(wins.some(line=>line.every(i=>board[i]==='O')))
-return {score:10-depth};
-
-if(wins.some(line=>line.every(i=>board[i]==='X')))
-return {score:depth-10};
-
-if(!free.length)return {score:0};
+if(!free.length){
+return {score:0};
+}
 
 let best={
 score:player==='O'?-Infinity:Infinity,
 index:free[0]
 };
 
-for(const i of free){
+// Analisa primeiro o centro e os cantos.
+const order=[4,0,2,6,8,1,3,5,7]
+.filter(i=>free.includes(i));
+
+for(const i of order){
 
 board[i]=player;
 
 const result=minimax(
 board,
 player==='O'?'X':'O',
-depth+1
+depth+1,
+alpha,
+beta
 );
 
 board[i]='';
 
-if(player==='O'?
-result.score>best.score:
-result.score<best.score){
+if(player==='O'){
 
+if(result.score>best.score){
 best={score:result.score,index:i};
-
 }
 
+alpha=Math.max(alpha,best.score);
+
+}else{
+
+if(result.score<best.score){
+best={score:result.score,index:i};
+}
+
+beta=Math.min(beta,best.score);
+}
+
+if(beta<=alpha)break;
 }
 
 return best;
+}
+
+// Procura jogadas que criam duas ameaças.
+
+function createsFork(index,player){
+
+cells[index]=player;
+
+let threats=0;
+
+for(const line of wins){
+
+const values=line.map(i=>cells[i]);
+
+if(
+values.filter(v=>v===player).length===2 &&
+values.filter(v=>v==='').length===1
+){
+threats++;
+}
+}
+
+cells[index]='';
+
+return threats>=2;
 }
 
 function chooseBotMove(){
@@ -427,25 +467,43 @@ const opts=available();
 
 if(!opts.length)return null;
 
-if(difficulty==='easy')
+// Fácil: escolhe aleatoriamente.
+if(difficulty==='easy'){
 return opts[Math.floor(Math.random()*opts.length)];
+}
 
+// Primeiro tenta vencer.
 let move=findWinningMove('O');
 
-if(move===null)move=findWinningMove('X');
+// Depois tenta impedir a vitória do jogador.
+if(move===null){
+move=findWinningMove('X');
+}
 
 if(move!==null)return move;
 
-if(difficulty==='hard')
+// Difícil: utiliza o algoritmo Minimax.
+if(difficulty==='hard'){
 return minimax(cells.slice(),'O',0).index;
+}
 
+// Médio: procura criar oportunidades.
+const fork=opts.find(i=>createsFork(i,'O'));
+
+if(fork!==undefined)return fork;
+
+const opponentFork=opts.find(i=>createsFork(i,'X'));
+
+if(opponentFork!==undefined)return opponentFork;
+
+// Prioriza centro e cantos.
 const preferred=[4,0,2,6,8,1,3,5,7]
 .filter(i=>opts.includes(i));
 
-return preferred.length?
-preferred[Math.floor(Math.random()*Math.min(3,preferred.length))]:
-opts[0];
+return preferred[0]??opts[0];
 }
+
+// TURNO DO BOT
 
 function botTurn(){
 
@@ -454,10 +512,15 @@ if(finished||!vsBot||current!=='O')return;
 botThinking=true;
 render();
 
-if(!used.O.includes('double')&&available().length>=5&&
-((difficulty==='hard'&&Math.random()<.55)||
-(difficulty==='medium'&&Math.random()<.25))){
-
+// O bot pode ativar jogada dupla.
+if(
+!used.O.includes('double')&&
+available().length>=5&&
+(
+(difficulty==='hard'&&Math.random()<.55)||
+(difficulty==='medium'&&Math.random()<.25)
+)
+){
 used.O.push('double');
 extraMove=true;
 tipEl.textContent='O bot ativou Jogada dupla!';
@@ -465,7 +528,8 @@ tipEl.textContent='O bot ativou Jogada dupla!';
 
 let move=chooseBotMove();
 
-if(difficulty==='hard'&&move===null&&!used.O.includes('teleport')){
+// No difícil, tenta usar teleporte para completar uma linha.
+if(difficulty==='hard'&&!used.O.includes('teleport')){
 
 const os=cells.map((v,i)=>v==='O'?i:-1).filter(i=>i>=0);
 const empties=available();
@@ -473,22 +537,23 @@ const empties=available();
 let choice=null;
 
 for(const from of os){
+
 for(const to of empties){
 
 cells[from]='';
 cells[to]='O';
 
-const w=won('O');
+const winsNow=won('O');
 
 cells[to]='';
 cells[from]='O';
 
-if(w){
+if(winsNow){
 choice={from,to};
 break;
 }
-
 }
+
 if(choice)break;
 }
 
@@ -499,7 +564,7 @@ cells[choice.to]='O';
 
 used.O.push('teleport');
 
-tipEl.textContent='O bot usou Teleporte!';
+tipEl.textContent='O bot usou Teleporte para completar uma linha!';
 
 if(endCheck()){
 botThinking=false;
@@ -511,25 +576,27 @@ botThinking=false;
 switchTurn();
 render();
 return;
-
 }
 }
 
+// O bot pode bloquear uma ameaça.
 if(difficulty!=='easy'&&!used.O.includes('block')){
 
 const threat=findWinningMove('X');
 
-if(threat!==null&&
-Math.random()<(difficulty==='hard'?.75:.35)){
+if(
+threat!==null&&
+Math.random()<(difficulty==='hard'?.75:.35)
+){
 
 blocked[threat]=true;
 blockExpiresFor='X';
+
 used.O.push('block');
 
-tipEl.textContent='O bot usou Bloqueio para proteger a partida!';
+tipEl.textContent='O bot usou Bloqueio!';
 
 move=chooseBotMove();
-
 }
 }
 
@@ -540,10 +607,10 @@ const opts=available();
 move=opts.length?
 opts[Math.floor(Math.random()*opts.length)]:
 null;
-
 }
 
 if(move===null){
+
 botThinking=false;
 endCheck();
 render();
@@ -561,17 +628,21 @@ return;
 botThinking=false;
 switchTurn();
 render();
-
 }
 
-document.querySelectorAll('[data-power]').forEach(b=>
-b.addEventListener('click',()=>usePower(b.dataset.power))
-);
+// BOTÕES E CONTROLES
+
+document.querySelectorAll('[data-power]').forEach(b=>{
+b.addEventListener('click',()=>usePower(b.dataset.power));
+});
 
 cancelBtn.addEventListener('click',()=>{
+
 mode=null;
 cancelBtn.hidden=true;
+
 hintEl.textContent='Poder cancelado. Escolha uma casa vazia.';
+
 render();
 });
 
@@ -586,10 +657,9 @@ document.getElementById('vsHuman').classList.remove('active');
 
 document.getElementById('opponentLabel').textContent='Computador';
 
-tipEl.textContent='Você joga com X e o bot com O. Escolha Fácil, Médio ou Difícil.';
+tipEl.textContent='Você joga com X e o bot com O.';
 
 reset();
-
 });
 
 document.getElementById('vsHuman').addEventListener('click',()=>{
@@ -601,33 +671,32 @@ document.getElementById('vsBot').classList.remove('active');
 
 document.getElementById('opponentLabel').textContent='Jogador 2';
 
-tipEl.textContent='Modo de dois jogadores: X e O se alternam no mesmo dispositivo.';
+tipEl.textContent='Modo de dois jogadores.';
 
 reset();
-
 });
 
-document.querySelectorAll('[data-difficulty]').forEach(b=>
+document.querySelectorAll('[data-difficulty]').forEach(b=>{
+
 b.addEventListener('click',()=>{
 
 difficulty=b.dataset.difficulty;
 
-document.querySelectorAll('[data-difficulty]').forEach(x=>
-x.classList.toggle('active',x===b)
-);
+document.querySelectorAll('[data-difficulty]').forEach(x=>{
+x.classList.toggle('active',x===b);
+});
 
 const labels={
 easy:'Fácil: o bot escolhe jogadas aleatórias.',
-medium:'Médio: o bot tenta vencer e bloquear suas linhas.',
-hard:'Difícil: o bot calcula jogadas para tentar não perder.'
+medium:'Médio: o bot procura vitórias, bloqueia ameaças e cria oportunidades.',
+hard:'Difícil: o bot analisa as possibilidades e não perde no jogo clássico.'
 };
 
 tipEl.textContent=labels[difficulty];
 
 if(vsBot)reset();
-
-})
-);
+});
+});
 
 vsBot=true;
 reset();
