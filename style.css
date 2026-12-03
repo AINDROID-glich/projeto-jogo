@@ -192,3 +192,78 @@ main {
     padding: 15px;
   }
 }
+
+/* FUNDO DA TELA DE VITÓRIA */
+
+.winner-screen {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 999;
+}
+
+.winner-screen.show {
+  display: flex;
+}
+
+/* CAIXINHA DA VITÓRIA */
+
+.winner-box {
+  background: linear-gradient(145deg, #202f50, #111a30);
+  border: 2px solid #72e6c1;
+  border-radius: 20px;
+  padding: 30px 25px;
+  width: 100%;
+  max-width: 350px;
+  text-align: center;
+  box-shadow: 0 0 35px rgba(114, 230, 193, 0.25);
+  animation: aparecer 0.3s ease;
+}
+
+.trophy {
+  font-size: 55px;
+  margin-bottom: 10px;
+}
+
+.winner-box h2 {
+  color: #72e6c1;
+  font-size: 25px;
+  margin: 10px 0;
+}
+
+.winner-box p {
+  color: #b8c5e2;
+  margin-bottom: 22px;
+}
+
+.winner-box button {
+  background: #72e6c1;
+  color: #10201d;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 20px;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.winner-box button:hover {
+  background: #91f5d5;
+  transform: scale(1.04);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
