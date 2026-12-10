@@ -151,12 +151,14 @@ function switchTurn() {
     return;
   }
 
-  current = current === "X" ? "O" : "X";
-
+  // O bloqueio deve durar durante todo o turno do adversário.
+  // Portanto, só removemos quando esse adversário terminar a jogada.
   if (blockExpiresFor === current) {
     blocked = Array(9).fill(false);
     blockExpiresFor = null;
   }
+
+  current = current === "X" ? "O" : "X";
 
   if (vsBot && current === "O") {
     statusEl.textContent = "O bot está pensando...";
@@ -321,52 +323,182 @@ function minimax(board, player, depth, alpha, beta) {
 function createsFork(index, player) {
   const test = cells.slice();
   test[index] = player;
-
   let threats = 0;
 
   for (const line of wins) {
     const values = line.map(i => test[i]);
-
     if (
       values.filter(v => v === player).length === 2 &&
       values.filter(v => v === "").length === 1
-    ) {
-      threats++;
-    }
+    ) threats++;
+  }
+  return threats >= 2;
+}
+
+// Avalia o tabuleiro: valores positivos favorecem o bot (O).
+function evaluateBoard(board) {
+  if (won("O", board)) return 100;
+  if (won("X", board)) return -100;
+
+  let score = 0;
+  for (const line of wins) {
+    const values = line.map(i => board[i]);
+    const os = values.filter(v => v === "O").length;
+    const xs = values.filter(v => v === "X").length;
+    const empty = values.filter(v => v === "").length;
+
+    if (os && !xs) score += [0, 2, 18, 100][os];
+    if (xs && !os) score -= [0, 2, 22, 100][xs];
+    if (os === 1 && empty === 2) score += 1;
+    if (xs === 1 && empty === 2) score -= 1;
   }
 
-  return threats >= 2;
+  // O centro participa de mais combinações vencedoras.
+  if (board[4] === "O") score += 4;
+  if (board[4] === "X") score -= 4;
+
+  for (const i of [0, 2, 6, 8]) {
+    if (board[i] === "O") score += 2;
+    if (board[i] === "X") score -= 2;
+  }
+  return score;
+}
+
+function minimax(board, player, depth, alpha, beta) {
+  if (won("O", board)) return { score: 100 - depth };
+  if (won("X", board)) return { score: depth - 100 };
+
+  const free = board
+    .map((v, i) => v === "" && !blocked[i] ? i : -1)
+    .filter(i => i >= 0);
+
+  if (!free.length) return { score: evaluateBoard(board) };
+
+  let best = {
+    score: player === "O" ? -Infinity : Infinity,
+    index: free[0]
+  };
+
+  const order = [4, 0, 2, 6, 8, 1, 3, 5, 7]
+    .filter(i => free.includes(i));
+
+  for (const i of order) {
+    board[i] = player;
+    const result = minimax(
+      board,
+      player === "O" ? "X" : "O",
+      depth + 1,
+      alpha,
+      beta
+    );
+    board[i] = "";
+
+    if (player === "O") {
+      if (result.score > best.score) best = { score: result.score, index: i };
+      alpha = Math.max(alpha, best.score);
+    } else {
+      if (result.score < best.score) best = { score: result.score, index: i };
+      beta = Math.min(beta, best.score);
+    }
+    if (beta <= alpha) break;
+  }
+  return best;
 }
 
 function chooseBotMove() {
   const opts = available();
   if (!opts.length) return null;
 
+  // Fácil continua sendo imprevisível.
   if (difficulty === "easy") {
     return opts[Math.floor(Math.random() * opts.length)];
   }
 
+  // Sempre vence se puder e sempre impede uma vitória imediata.
   let move = findWinningMove("O");
   if (move !== null) return move;
 
   move = findWinningMove("X");
   if (move !== null) return move;
 
+  // Difícil usa busca completa com poda alfa-beta.
   if (difficulty === "hard") {
     return minimax(cells.slice(), "O", 0, -Infinity, Infinity).index;
   }
 
+  // Médio procura criar e impedir bifurcações.
   const fork = opts.find(i => createsFork(i, "O"));
   if (fork !== undefined) return fork;
 
   const blockFork = opts.find(i => createsFork(i, "X"));
   if (blockFork !== undefined) return blockFork;
 
-  return [4,0,2,6,8,1,3,5,7].find(i => opts.includes(i));
+  return minimax(cells.slice(), "O", 0, -Infinity, Infinity).index;
+}
+
+// Decide se vale a pena gastar um poder neste turno.
+function botChoosePower() {
+  if (difficulty === "easy") return null;
+
+  const opts = available();
+  if (!opts.length) return null;
+
+  // Bloqueio é prioritário quando impede uma vitória imediata.
+  if (!used.O.includes("block") && findWinningMove("X") !== null) {
+    return "block";
+  }
+
+  // Teleporte: procura uma mudança que ganhe ou melhore muito a posição.
+  if (!used.O.includes("teleport")) {
+    let bestFrom = -1;
+    let bestTo = -1;
+    let bestScore = -Infinity;
+
+    for (let from = 0; from < 9; from++) {
+      if (cells[from] !== "O") continue;
+      for (const to of opts) {
+        const test = cells.slice();
+        test[from] = "";
+        test[to] = "O";
+        const score = won("O", test) ? 1000 : evaluateBoard(test);
+        if (score > bestScore) {
+          bestScore = score;
+          bestFrom = from;
+          bestTo = to;
+        }
+      }
+    }
+
+    if (bestFrom >= 0 && (bestScore >= evaluateBoard(cells) + 8 || bestScore >= 1000)) {
+      cells[bestFrom] = "";
+      cells[bestTo] = "O";
+      used.O.push("teleport");
+      powerTip.textContent = "O bot usou Teleporte estrategicamente!";
+      return "teleport-used";
+    }
+  }
+
+  // Jogada dupla: usa quando a posição permite uma ameaça forte ou vitória.
+  if (!used.O.includes("double") && opts.length >= 2) {
+    const bestMove = chooseBotMove();
+    if (bestMove !== null) {
+      const test = cells.slice();
+      test[bestMove] = "O";
+      const createsStrongThreat = won("O", test) ||
+        wins.some(line => {
+          const values = line.map(i => test[i]);
+          return values.filter(v => v === "O").length === 2 &&
+                 values.filter(v => v === "").length === 1;
+        });
+      if (createsStrongThreat && opts.length >= 3) return "double";
+    }
+  }
+
+  return null;
 }
 
 function botUsePower(power) {
-  if (used.O.includes(power)) return false;
+  if (!power || used.O.includes(power)) return false;
 
   if (power === "double") {
     used.O.push("double");
@@ -377,34 +509,14 @@ function botUsePower(power) {
 
   if (power === "block") {
     const threat = findWinningMove("X");
-
     if (threat !== null) {
       blocked[threat] = true;
       blockExpiresFor = "X";
       used.O.push("block");
-      powerTip.textContent = "O bot usou Bloqueio!";
+      powerTip.textContent = "O bot usou Bloqueio para impedir sua vitória!";
       return true;
     }
   }
-
-  if (power === "teleport") {
-    for (const from of cells.map((v,i) => v === "O" ? i : -1).filter(i => i >= 0)) {
-      for (const to of available()) {
-        const test = cells.slice();
-        test[from] = "";
-        test[to] = "O";
-
-        if (won("O", test)) {
-          cells[from] = "";
-          cells[to] = "O";
-          used.O.push("teleport");
-          powerTip.textContent = "O bot usou Teleporte!";
-          return true;
-        }
-      }
-    }
-  }
-
   return false;
 }
 
@@ -414,40 +526,26 @@ function botTurn() {
   botThinking = true;
   render();
 
-  // O bot escolhe poderes de acordo com a situação.
-  if (
-    difficulty !== "easy" &&
-    available().length >= 5 &&
-    !used.O.includes("double") &&
-    (findWinningMove("O") === null) &&
-    Math.random() < (difficulty === "hard" ? 0.55 : 0.25)
-  ) {
-    botUsePower("double");
+  // Primeiro escolhe a melhor ação especial para a situação atual.
+  const power = botChoosePower();
+
+  if (power === "teleport-used") {
+    if (endCheck()) {
+      botThinking = false;
+      render();
+      return;
+    }
+  } else if (power) {
+    botUsePower(power);
   }
 
-  // Tenta bloquear a vitória do jogador.
-  if (
-    difficulty !== "easy" &&
-    !used.O.includes("block") &&
-    findWinningMove("X") !== null
-  ) {
-    botUsePower("block");
-  }
+  // Recalcula a jogada depois de qualquer alteração no tabuleiro.
+  const move = chooseBotMove();
 
-  // Tenta teleportar para ganhar.
-  if (difficulty === "hard" && !used.O.includes("teleport")) {
-    botUsePower("teleport");
-  }
-
-  let move = chooseBotMove();
-
-  if (move === null || cells[move] || blocked[move]) {
-    move = available()[0];
-  }
-
-  if (move === undefined || move === null) {
+  if (move === null || move === undefined) {
     botThinking = false;
     endCheck();
+    render();
     return;
   }
 
