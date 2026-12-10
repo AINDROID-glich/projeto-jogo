@@ -245,4 +245,39 @@ function botTurn() {
   botThinking = false;
   switchTurn();
   render();
+
+function switchTurn() {
+  if (extraMove) {
+    extraMove = false;
+
+    statusEl.textContent = current === "X"
+      ? "Você ganhou uma jogada extra!"
+      : "O bot ganhou uma jogada extra!";
+
+    if (vsBot && current === "O") {
+      setTimeout(botTurn, 500);
+    }
+
+    return;
+  }
+
+  // Mantém o bloqueio durante todo o turno adversário.
+  if (blockExpiresFor === current) {
+    blocked = Array(9).fill(false);
+    blockExpiresFor = null;
+  }
+
+  current = current === "X" ? "O" : "X";
+
+  if (vsBot && current === "O") {
+    statusEl.textContent = "O bot está pensando...";
+    setTimeout(botTurn, 500);
+  } else {
+    statusEl.textContent = vsBot
+      ? "Sua vez! Você é X."
+      : `Vez do jogador ${current}.`;
+  }
+
+  render();
 }
+
